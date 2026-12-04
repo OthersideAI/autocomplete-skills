@@ -4,6 +4,52 @@ Canonical capability page: https://autocomplete.dev/add-autocomplete
 Package: @hyperwrite/autocomplete-cli (installer), @hyperwrite/autocomplete (SDK).
 Service: https://autocomplete.dev. Support: support@hyperwrite.ai.
 
+## Let the agent manage allowed origins
+
+For new installations, use CLI 0.1.6 or later. Determine the actual frontend
+origin from the app before connecting; never invent a domain or default port.
+Replace the example origin below with that exact value:
+
+```sh
+npx @hyperwrite/autocomplete-cli@0.1.6 connect --origin http://localhost:3001 --json
+```
+
+The existing owner approval now shows that origin and a limited permission to
+add origins for this project. Approval adds the initial origin while creating
+the key. The CLI saves a separate `AUTOCOMPLETE_ORIGIN_GRANT` privately alongside
+the runtime key. Keep both out of chat, command arguments, frontend code, public
+environment variables, logs and source control. The grant lasts 90 days and
+stops working when its associated API key is revoked or project access is lost.
+It can list and add origins only; it cannot remove origins, log in, create keys,
+grant credits or make inference requests.
+
+For a later port or domain change, perform the change without sending the owner
+to console settings:
+
+```sh
+npx @hyperwrite/autocomplete-cli@0.1.6 origins list --json
+npx @hyperwrite/autocomplete-cli@0.1.6 origins add http://localhost:3001 --json
+npx @hyperwrite/autocomplete-cli@0.1.6 doctor --online --origin http://localhost:3001 --json
+```
+
+`origins add` preserves existing entries and is a no-op if the origin is already
+allowed. It accepts only exact HTTPS or supported HTTP loopback origins, with a
+maximum of ten entries. Keep `AUTOCOMPLETE_WEBSITE_ORIGIN` and the actual dev
+server/hosting configuration consistent with the selected origin. The saved
+`AUTOCOMPLETE_ORIGINS` is a connection-time snapshot; `origins list` reads the
+current authoritative list. Adding an origin does not wire the app or deploy it.
+An origin change invalidates existing short-lived browser sessions; the SDK
+must renew them through the app's authenticated session endpoint.
+
+Existing runtime keys do not gain this permission automatically. If the grant
+is absent, expired, revoked or the service has not enabled origin management,
+explain the exact blocker and continue independent work. Never overwrite a key,
+create replacements repeatedly, or borrow the owner's console session. A new
+explicit installer approval is needed to obtain a new grant. A 401
+`invalid_credentials` from runtime requests is a separate credential problem,
+not evidence that the port is unapproved; do not promise that adding an origin
+will fix it.
+
 ## What this capability does
 
 Autocomplete adds gray inline suggestions while a person types a message into a
@@ -30,7 +76,7 @@ then use `init --skip-install` in the app directory.
 
 ```sh
 npx @hyperwrite/autocomplete-cli init --json
-npx @hyperwrite/autocomplete-cli connect
+npx @hyperwrite/autocomplete-cli@0.1.6 connect --origin <ACTUAL_FRONTEND_ORIGIN> --json
 npx @hyperwrite/autocomplete-cli doctor --json
 ```
 
@@ -43,11 +89,23 @@ use a separate private file if the app's env uses interpolation or shell syntax.
 The installer inspects this file as data; never source or execute it.
 
 `init` prepares the package, skill and configuration; the agent must still adapt
-the app. `connect` prints a browser approval URL and comparison code/fingerprint.
-The account owner completes verified sign-in, reviews their project and approves
-the installer. The browser can be on a different computer. The process saves the
-server key privately; do not paste it into chat or a command argument. If the
-connection response is uncertain, inspect existing keys before creating another.
+the app. Reuse an existing private backend key when configured. Otherwise,
+`connect --origin <ACTUAL_FRONTEND_ORIGIN> --json` prints a browser approval URL and comparison code/fingerprint.
+Share that link, public code and fingerprint. Guide the owner: if signed out,
+enter their email and click the sign-in link in their inbox; then review their
+project, compare the displayed
+code/fingerprint with the CLI and approve the connection. Already signed-in
+owners can go directly to approval. Keep the CLI running while they finish.
+If the email opens in a different browser or device, reopen the original approval
+link in that signed-in browser before the ten-minute connection expires. Never
+ask for passwords, emailed sign-in links or email verification codes in chat.
+
+Wait for the CLI to confirm the key was saved, then continue the integration
+and its checks. The process saves the server key privately; do not paste it into
+chat or a command argument. If it times out or the result is uncertain, inspect
+the private file and console key metadata before starting another connection;
+never blindly create or revoke another key. Email verification is required
+before starter credits are granted.
 
 After verified sign-in, a new account automatically gets a personal project;
 no production website is required initially. The normal Overview, API keys, and
@@ -88,8 +146,9 @@ frontend origin per environment: scheme, hostname and port when needed, without
 any path, trailing slash, query, fragment or wildcard. Public origins must use
 HTTPS; HTTP is allowed only for explicitly configured, supported localhost
 origins. Different ports, `localhost` vs `127.0.0.1`, and apex vs `www` are distinct;
-approval of one does not authorize another. Add necessary supported origins in
-Origins & settings without removing existing entries. The same server-only key
+approval of one does not authorize another. With the approved origin grant, use
+`origins add <ACTUAL_FRONTEND_ORIGIN> --json` to add the necessary origin without
+removing existing entries. The same server-only key
 can serve the approved origins. Saving an origin only authorizes SDK use there;
 you still need the backend session route and SDK wired into the real composer.
 

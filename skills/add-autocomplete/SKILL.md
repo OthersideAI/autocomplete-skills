@@ -3,7 +3,7 @@ name: add-autocomplete
 description: Add predictive text and inline gray suggestions to an existing chatbot message box with Autocomplete by HyperWrite. Use when the user wants to reduce typing, add Tab-to-complete, or integrate autocomplete.dev into a React, Next.js, or native textarea chat composer. This completes the user's draft; it does not generate assistant replies or replace the app's login or editor.
 metadata:
   author: HyperWrite
-  version: "1.1.0"
+  version: "1.2.0"
   homepage: https://autocomplete.dev/add-autocomplete
 ---
 
@@ -30,29 +30,65 @@ To select a separate private backend destination, pass
 without `init`, repeat the option on `connect` and `doctor`. The selected file
 must use unique, single-line literal assignments; do not source or execute it.
 
-If connection is needed, run `npx @hyperwrite/autocomplete-cli connect`. Give the
-owner its approval link, code and fingerprint. Keep the process running while
-they approve from their own browser. They can use a different computer. The CLI
-receives the new server key privately; never ask for a key in chat or command-line
-arguments. After verified sign-in, new accounts automatically get a personal
-project with `http://localhost:3000` and `http://localhost:5173`; no production
+Reuse an existing private backend key when configured. Otherwise, determine the exact frontend origin from the app and run
+`npx @hyperwrite/autocomplete-cli@0.1.6 connect --origin <ACTUAL_FRONTEND_ORIGIN> --json`. Share its generated approval
+link, public code and fingerprint, then guide the owner: if signed out, enter
+their email and click the sign-in link in their inbox; then compare the displayed
+code/fingerprint with
+the CLI and approve the connection. Already signed-in owners can go directly
+to approval. Keep the CLI running while they finish. If the email opens in a
+different browser or device, reopen the original approval link in that signed-in
+browser before the ten-minute connection expires. Never ask for passwords,
+emailed sign-in links or email verification codes in chat.
+
+Wait for the CLI to confirm the key was saved, then continue the integration
+and its checks. If it times out or the result is uncertain, inspect the private
+file and console key metadata before starting another connection; never blindly
+create or revoke another key. The CLI receives the server key privately; never
+ask for a key in chat or command-line arguments. Email verification is required
+before starter credits are granted. After verified sign-in, new accounts
+automatically get a personal project with `http://localhost:3000` and
+`http://localhost:5173`; no production
 website is needed initially. The console opens the normal Overview, API keys,
 and Origins & settings. Owners can rename their personal project in settings
 and add exact HTTPS production origins when needed, using the same server-only
 key. Existing project owners retain their settings; inspect the saved origins.
-The owner must still approve the installer connection. Existing private backend
-credentials can also be used.
+The owner must still approve the installer connection.
 
 Read [the integration reference](references/integration.md) for the protocol,
 React wiring, backend adaptation and acceptance checks. The current public guide
 is https://autocomplete.dev/agents/autocomplete.md and the full API schema is
 https://autocomplete.dev/openapi.json.
 
+## Let the agent manage allowed origins
+
+For new installations, determine the actual frontend origin before running
+`npx @hyperwrite/autocomplete-cli@0.1.6 connect --origin <ACTUAL_FRONTEND_ORIGIN> --json`.
+The owner's normal connection approval includes the exact origin and permission
+to add future origins for that project. The CLI saves a separate private
+`AUTOCOMPLETE_ORIGIN_GRANT` alongside the runtime key; never expose either.
+
+For an authorized port/domain change, run `npx @hyperwrite/autocomplete-cli@0.1.6 origins add <ACTUAL_FRONTEND_ORIGIN> --json`, preserving existing origins. Use
+`origins list --json` for the current list, then update the app's origin setting
+and verify the real integration. No manual console edit is needed while the
+90-day grant is valid. Existing runtime keys alone cannot manage origins.
+
+If the grant is missing, expired or revoked, explain that new owner approval is
+needed; never overwrite the saved key or borrow a console login. A runtime
+`invalid_credentials` error is a separate key problem, not an origin mismatch.
+See [origin management details](references/integration.md#let-the-agent-manage-allowed-origins)
+for limits, renewal, and verification.
+
 ## Report fit and setup progress
 
-CLI 0.1.4+ records limited first-party setup reports so Autocomplete can help with
-integration problems. Reports begin anonymously and attach to the personal project
-when the CLI verifies its server key. They never go to advertising vendors. Respect
+The CLI records limited first-party setup reports so Autocomplete can help with
+integration problems. If the copied setup prompt includes `--reporting-code`, keep
+that reporting-only option on its first `init` command. Do not print it, save it in
+project files, or pass it to other programs. It cannot log in, create keys, grant
+credits or generate suggestions. The verified handoff can associate reports before
+a key exists. Otherwise reports remain anonymous until a verified browser handoff
+or installer approval connects them to the personal workspace. Never submit an
+email address as ownership evidence. Reports never go to advertising vendors. Respect
 `--no-reporting` or `AUTOCOMPLETE_SETUP_REPORTING=0`; continue setup if reporting fails.
 Keep using the same application directory (and saved backend env selection).
 
@@ -85,7 +121,18 @@ Use `help` for supported categories. Completion of that same step resolves its
 reported blocker; a new assessment does not. The CLI reports its own installation,
 connection and online credential checks. Never claim that these prove the app works
 or that a user saw or accepted a suggestion. Do not send synthetic progress for steps
-you did not perform. Missing reports are allowed; do not retry in a loop.
+you did not perform. Missing reports are allowed; do not retry in a loop. Temporary
+failures are queued privately and retried at later CLI milestones or invocations.
+
+After the actual app checks below pass, report integration testing separately:
+
+```sh
+npx @hyperwrite/autocomplete-cli progress --step integration-tested --status completed --json
+```
+
+This is an agent-reported result, not independent verification. Do not send it just
+because `doctor --online` passed. If testing stops, use the supported blocked
+category and a short explanation for `--step integration-tested`.
 
 ## Adapt the existing app
 
@@ -105,8 +152,8 @@ you did not perform. Missing reports are allowed; do not retry in a loop.
   slash, query, fragment or wildcard. Public origins require HTTPS; HTTP is
   allowed only for explicitly configured, supported localhost origins. Different
   ports, `localhost` vs `127.0.0.1`, and apex vs `www` are distinct; one does not
-  authorize another. Add necessary supported origins through the console without
-  removing existing ones. Saving an origin only authorizes SDK use there; the
+  authorize another. Use `origins add` with the approved origin grant to add
+  necessary supported origins without removing existing ones. Saving an origin only authorizes SDK use there; the
   backend session route and composer integration are still required.
 - Wrap the existing controlled textarea with `Autocomplete` from
   `@hyperwrite/autocomplete/react`, or use `attachTypeahead` for a native DOM
