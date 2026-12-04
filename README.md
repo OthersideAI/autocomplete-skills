@@ -25,11 +25,19 @@ SDK, connect an account, configure deployment secrets, or complete the app's
 integration. Ask your coding agent to use `add-autocomplete` in your app.
 
 The skill then uses `npx @hyperwrite/autocomplete-cli init --json` for local SDK
-and configuration setup. If a connection is needed, the CLI's `connect` command
-requires the account owner's browser approval and accurate app details; existing
-private backend credentials can also be reused. Keep the server key on the
-backend, never in chat or frontend code. The agent must adapt and test the app's
-own authentication and composer. Installation alone is not a working feature.
+and configuration setup. Reuse existing private backend credentials when
+configured. Otherwise, the agent starts `connect --json`, shares its generated
+approval link and public code/fingerprint, and guides the owner: if signed out,
+enter their email and click the sign-in link in their inbox; then compare the
+connection code/fingerprint and approve. Signed-in owners can approve directly.
+Email verification is required before starter
+credits are granted. Keep the CLI running while the owner finishes; once it
+confirms the key was saved, continue the integration and its checks. If the email
+opens in another browser or device, reopen the original approval link in that
+signed-in browser before the ten-minute connection expires. Never ask
+for passwords or emailed sign-in links/codes in chat. Keep the server key on
+the backend, never in chat or frontend code. The agent must adapt and test the
+app's own authentication and composer. Installation alone is not a working feature.
 
 ## When to use it
 
